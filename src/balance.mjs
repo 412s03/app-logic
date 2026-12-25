@@ -4,9 +4,13 @@ function credit(e) {
     (e.share === "full" ? e.amount : e.amount / 2) * (e.payer === "a" ? 1 : -1)
   );
 }
-// 元アプリと同じく、未精算分を合計した後で円単位に丸める。
+// 四捨五入を正負で対称にし、どちらが払っても同じ金額になるようにする。
+function rnd(x) {
+  return (x < 0 ? -1 : 1) * Math.round(Math.abs(x)) || 0;
+}
+// 未精算分を合計した後で円単位に丸める。
 export function balance(entries) {
-  return Math.round(
+  return rnd(
     entries
       .filter((e) => !e.settlement_id)
       .reduce((sum, e) => sum + credit(e), 0),

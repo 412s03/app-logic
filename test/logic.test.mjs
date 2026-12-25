@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { balance } from "../src/balance.mjs";
-import { analyze, friendScore } from "../src/group.mjs";
+import { BASE, analyze, friendScore, groupScore } from "../src/group.mjs";
 import {
   gameSelectionLimit,
   mutualPairs,
@@ -20,8 +20,8 @@ test("精算済みの記録を二重計上しない", () =>
   ));
 test("奇数円は合計後に丸める", () =>
   assert.equal(balance([pay("a", 101), pay("a", 101)]), 101));
-test("負の半端は元実装の Math.round に従う", () =>
-  assert.equal(balance([pay("b", 101)]), -50));
+test("半端の丸めは、どちらが払っても同じ金額", () =>
+  assert.equal(balance([pay("b", 101)]), -51));
 const members = [
   "INTJ",
   "ESFP",
@@ -50,12 +50,19 @@ test("8人に各1件の称号と個別平均を割り当てる", () => {
   const r = analyze({ mode: "friend", members });
   assert.equal(Object.keys(r.titles).length, 8);
   assert.equal(r.per.length, 8);
-  assert.equal(r.group, Math.round(r.fAvg));
+  assert.equal(r.group, groupScore(r.fAvg, BASE.friend, 8));
 });
 test("両方のスコアを使うモードでは対象の16組だけを別集計", () => {
   const r = analyze({ mode: "gokon", members });
   assert.equal(r.lv.length, 16);
-  assert.equal(r.group, Math.round(0.6 * r.fAvg + 0.4 * r.lAvg));
+  assert.equal(
+    r.group,
+    groupScore(
+      0.6 * r.fAvg + 0.4 * r.lAvg,
+      0.6 * BASE.friend + 0.4 * BASE.love,
+      8,
+    ),
+  );
 });
 test("一方向の投票は結果に含めず、相互投票を1組として返す", () => {
   const ab = { voter: "A", target: "B" };
